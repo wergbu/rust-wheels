@@ -65,10 +65,11 @@ canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
 .tc{justify-content:flex-end}
 .tc .rg{display:flex;gap:10px;pointer-events:auto;align-items:flex-end}
 .thr{position:absolute;left:0;bottom:0;width:46%;height:64%;pointer-events:auto;touch-action:none}
-.pill{position:absolute;left:calc(14px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom));width:240px;height:60px;border-radius:30px;background:#0008;border:2px solid #ffffff40;display:grid;grid-template-columns:1fr 1.2fr 1fr;align-items:center;font:700 12px Rubik,sans-serif;color:#ffffffb0;text-align:center;overflow:visible}
+.pill{position:absolute;left:calc(14px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom));width:min(240px,calc(100vw - 150px));height:60px;border-radius:30px;background:#0008;border:2px solid #ffffff40;display:grid;grid-template-columns:1fr 1.2fr 1fr;align-items:center;font:700 12px Rubik,sans-serif;color:#ffffffb0;text-align:center;overflow:visible}
 .pill span{height:100%;display:grid;place-items:center;border-radius:28px}
 .pill .kb{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:#ef6d3c;border:3px solid #fff8;box-shadow:0 4px 14px #0008;pointer-events:none}
 .pill.act{border-color:#fff8}
+@media(orientation:portrait){.thr{width:calc(100% - 110px);height:45%}.tc .rg{flex-direction:column-reverse;align-items:center}.pill{height:56px;font-size:11px}.pill .kb{width:46px;height:46px;margin:-23px 0 0 -23px}}
 .pill[data-m=brake] span:nth-child(1){background:#e0483a88;color:#fff}
 .pill[data-m=gas] span:nth-child(2){background:#ef6d3c66;color:#fff}
 .pill[data-m=nitro] span:nth-child(3){background:#3cc8b499;color:#fff}
@@ -108,7 +109,7 @@ kbd{font:600 13px Rubik,sans-serif;background:#2c1824;border:1px solid var(--lin
     <div class="ov" id="ov"></div>
     <div class="help" id="help" hidden><div><h2>Весь экран на iPhone</h2><p>Safari не даёт сайтам открываться на весь экран. Зато игру можно поставить как приложение — с иконки она запускается без панелей браузера:</p><ol><li>Нажми <b>«Поделиться»</b> (квадрат со стрелкой вверх)</li><li>Выбери <b>«На экран „Домой“»</b> (если нет — пролистай список вниз)</li><li>Оставь включённым <b>«Открыть как веб-приложение»</b> и нажми «Добавить»</li><li>Запускай игру с новой иконки</li></ol><br><button class="go" type="button" id="helpOk">Понятно</button></div></div>
     <div class="tc" id="tc">
-      <div class="thr" id="thr"><div class="pill"><span>◀ тормоз</span><span>газ</span><span>нитро ▶</span><i class="kb"></i></div></div>
+      <div class="thr" id="thr"><div class="pill"><span>‹ тормоз</span><span>газ</span><span>нитро ›</span><i class="kb"></i></div></div>
       <div class="rg"><button data-k="jump" type="button">ПРЫЖОК</button><button data-k="fire" class="big" type="button">ОГОНЬ</button></div>
     </div>
   </div>
@@ -222,12 +223,12 @@ document.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;
 });
 const thr=$('#thr'),pill=thr.querySelector('.pill'),kb=pill.querySelector('.kb');let thrId=null,ax=0,thrM='';
 function thrSet(m){if(m===thrM)return;thrM=m;pill.dataset.m=m;tch.gas=m==='gas'||m==='nitro';tch.nitro=m==='nitro';tch.brake=m==='brake';if(m==='nitro'&&navigator.vibrate)try{navigator.vibrate(12)}catch(e){}}
-function thrKnob(x){const r=pill.getBoundingClientRect();kb.style.transform=`translateX(${clamp(x-(r.left+r.width/2),-110,110)}px)`}
+function thrKnob(x){const r=pill.getBoundingClientRect();const m=r.width/2-24;kb.style.transform=`translateX(${clamp(x-(r.left+r.width/2),-m,m)}px)`}
 thr.addEventListener('pointerdown',e=>{if(thrId!==null)return;e.preventDefault();showTouch();thrId=e.pointerId;try{thr.setPointerCapture(e.pointerId)}catch(_){}
   const r=thr.getBoundingClientRect(),pw=pill.offsetWidth,ph=pill.offsetHeight;
-  pill.style.left=clamp(e.clientX-r.left-pw/2,4,r.width-pw-4)+'px';pill.style.top=clamp(e.clientY-r.top-ph/2,4,r.height-ph-4)+'px';pill.style.bottom='auto';pill.classList.add('act');
+  pill.style.left=clamp(e.clientX-r.left-pw/2,4,Math.max(4,r.width-pw-4))+'px';pill.style.top=clamp(e.clientY-r.top-ph/2,4,r.height-ph-4)+'px';pill.style.bottom='auto';pill.classList.add('act');
   ax=e.clientX;thrSet('gas');thrKnob(e.clientX)});
-thr.addEventListener('pointermove',e=>{if(e.pointerId!==thrId)return;const dx=e.clientX-ax;thrSet(dx<-45?'brake':dx>45?'nitro':'gas');thrKnob(e.clientX)});
+thr.addEventListener('pointermove',e=>{if(e.pointerId!==thrId)return;const dx=e.clientX-ax;const th=Math.max(26,pill.offsetWidth*0.19);thrSet(dx<-th?'brake':dx>th?'nitro':'gas');thrKnob(e.clientX)});
 const thrOff=e=>{if(e.pointerId!==thrId)return;thrId=null;thrSet('');pill.classList.remove('act');pill.style.left=pill.style.top=pill.style.bottom='';kb.style.transform=''};
 thr.addEventListener('pointerup',thrOff);thr.addEventListener('pointercancel',thrOff);thr.addEventListener('lostpointercapture',thrOff);
 thr.addEventListener('contextmenu',e=>e.preventDefault());
