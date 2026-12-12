@@ -56,7 +56,18 @@ canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
 .tc{position:absolute;left:0;right:0;bottom:0;display:none;justify-content:space-between;align-items:flex-end;padding:12px max(14px,env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));pointer-events:none}
 .ov:not([hidden])~.tc{display:none}
 .tc.show{display:flex}
-.tc div{display:flex;gap:10px;pointer-events:auto;align-items:flex-end}
+.tc{justify-content:flex-end}
+.tc .rg{display:flex;gap:10px;pointer-events:auto;align-items:flex-end}
+.thr{position:absolute;left:0;bottom:0;width:46%;height:64%;pointer-events:auto;touch-action:none}
+.pill{position:absolute;left:calc(14px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom));width:240px;height:60px;border-radius:30px;background:#0008;border:2px solid #ffffff40;display:grid;grid-template-columns:1fr 1.2fr 1fr;align-items:center;font:700 12px Rubik,sans-serif;color:#ffffffb0;text-align:center;overflow:visible}
+.pill span{height:100%;display:grid;place-items:center;border-radius:28px}
+.pill .kb{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:#ef6d3c;border:3px solid #fff8;box-shadow:0 4px 14px #0008;pointer-events:none}
+.pill.act{border-color:#fff8}
+.pill[data-m=brake] span:nth-child(1){background:#e0483a88;color:#fff}
+.pill[data-m=gas] span:nth-child(2){background:#ef6d3c66;color:#fff}
+.pill[data-m=nitro] span:nth-child(3){background:#3cc8b499;color:#fff}
+.pill[data-m=nitro] .kb{background:#3cc8b4}
+.pill[data-m=brake] .kb{background:#e0483a}
 .tc button{width:clamp(58px,15vmin,80px);height:clamp(58px,15vmin,80px);border-radius:50%;background:#0007;border:2px solid #ffffff40;font:700 13px Rubik,sans-serif;padding:0;touch-action:none;user-select:none;-webkit-user-select:none}
 .tc button.big{width:clamp(72px,20vmin,104px);height:clamp(72px,20vmin,104px);background:#ef6d3c55;font-size:15px}
 .tc button.on{background:#3cc8b499}
@@ -90,8 +101,8 @@ kbd{font:600 13px Rubik,sans-serif;background:#2c1824;border:1px solid var(--lin
     <div class="fb"><button id="fP" type="button" aria-label="Пауза">❚❚</button><button id="fF" type="button" aria-label="Во весь экран">⛶</button></div>
     <div class="ov" id="ov"></div>
     <div class="tc" id="tc">
-      <div><button data-k="brake" type="button">◀</button><button data-k="gas" class="big" type="button">▶</button></div>
-      <div><button data-k="nitro" type="button">НИТРО</button><button data-k="jump" type="button">ПРЫЖОК</button><button data-k="fire" class="big" type="button">ОГОНЬ</button></div>
+      <div class="thr" id="thr"><div class="pill"><span>◀ тормоз</span><span>газ</span><span>нитро ▶</span><i class="kb"></i></div></div>
+      <div class="rg"><button data-k="jump" type="button">ПРЫЖОК</button><button data-k="fire" class="big" type="button">ОГОНЬ</button></div>
     </div>
   </div>
 </main>
@@ -106,7 +117,7 @@ kbd{font:600 13px Rubik,sans-serif;background:#2c1824;border:1px solid var(--lin
       <li><kbd>J</kbd><kbd>F</kbd><span>огонь с автоприцелом</span></li>
       <li><kbd>Shift</kbd><span>нитро</span></li>
       <li><kbd>P</kbd><kbd>Esc</kbd><span>пауза</span>&nbsp;<kbd>M</kbd><span>звук</span></li>
-      <li><kbd>Телефон</kbd><span>◀ ▶ газ и тормоз, касание экрана — огонь туда, ОГОНЬ — автоприцел; лучше держать горизонтально</span></li>
+      <li><kbd>Телефон</kbd><span>левый слайдер: держи — газ, сдвинь вправо — нитро, влево — тормоз и задний ход; касание экрана — огонь туда, ОГОНЬ — автоприцел; лучше держать горизонтально</span></li>
     </ul>
     <p class="tip">Полный оборот в воздухе и посадка на колёса — сальто: очки и нитро. Приземлился на голову — авария. Быстрее 120 км/ч пеших тварей можно таранить. Кончатся патроны — останется револьвер. Кончится бензин — конец пути.</p>
   </div>
@@ -202,6 +213,17 @@ document.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;
   b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off);
   b.addEventListener('contextmenu',e=>e.preventDefault());
 });
+const thr=$('#thr'),pill=thr.querySelector('.pill'),kb=pill.querySelector('.kb');let thrId=null,ax=0,thrM='';
+function thrSet(m){if(m===thrM)return;thrM=m;pill.dataset.m=m;tch.gas=m==='gas'||m==='nitro';tch.nitro=m==='nitro';tch.brake=m==='brake';if(m==='nitro'&&navigator.vibrate)try{navigator.vibrate(12)}catch(e){}}
+function thrKnob(x){const r=pill.getBoundingClientRect();kb.style.transform=`translateX(${clamp(x-(r.left+r.width/2),-110,110)}px)`}
+thr.addEventListener('pointerdown',e=>{if(thrId!==null)return;e.preventDefault();showTouch();thrId=e.pointerId;try{thr.setPointerCapture(e.pointerId)}catch(_){}
+  const r=thr.getBoundingClientRect(),pw=pill.offsetWidth,ph=pill.offsetHeight;
+  pill.style.left=clamp(e.clientX-r.left-pw/2,4,r.width-pw-4)+'px';pill.style.top=clamp(e.clientY-r.top-ph/2,4,r.height-ph-4)+'px';pill.style.bottom='auto';pill.classList.add('act');
+  ax=e.clientX;thrSet('gas');thrKnob(e.clientX)});
+thr.addEventListener('pointermove',e=>{if(e.pointerId!==thrId)return;const dx=e.clientX-ax;thrSet(dx<-45?'brake':dx>45?'nitro':'gas');thrKnob(e.clientX)});
+const thrOff=e=>{if(e.pointerId!==thrId)return;thrId=null;thrSet('');pill.classList.remove('act');pill.style.left=pill.style.top=pill.style.bottom='';kb.style.transform=''};
+thr.addEventListener('pointerup',thrOff);thr.addEventListener('pointercancel',thrOff);thr.addEventListener('lostpointercapture',thrOff);
+thr.addEventListener('contextmenu',e=>e.preventDefault());
 function readIn(){inp.gas=!!(keys.ArrowRight||keys.KeyD||tch.gas);inp.brake=!!(keys.ArrowLeft||keys.KeyA||tch.brake);inp.nitro=!!(keys.ShiftLeft||keys.ShiftRight||keys.KeyK||tch.nitro);inp.fireAuto=!!(keys.KeyJ||keys.KeyF||tch.fire);inp.fire=mouse.down||inp.fireAuto||tAim.id!==null}
 
 /* ---------- helpers ---------- */
@@ -645,7 +667,7 @@ const toggleFS=()=>document.body.classList.contains('fs')?exitFS():enterFS();
 $('#fF').addEventListener('click',toggleFS);$('#bFull').addEventListener('click',toggleFS);
 $('#fP').addEventListener('click',()=>{if(state==='play'||state==='pause')togglePause()});
 function rotPause(){state='pause';rotP=true;show(`<div><h2>Поверни телефон</h2><p>Горизонтально играть удобнее: впереди видно больше дороги.</p><button class="go" type="button">Играть так</button></div>`,()=>{allowP=true;rotP=false;state='pause';togglePause()})}
-function menu(){show(`<div><h2>Ржавые колёса</h2><p>Гони по закатной пустоши, отстреливай тварей и крути сальто на холмах. Бензин тает — подбирай канистры. Каждые 2 км прилетает Матка.</p><button class="go" type="button">Поехали</button><small>${coarse?'◀ ▶ газ и тормоз · касание экрана — огонь туда · ОГОНЬ — автоприцел':'→ газ · ← тормоз · пробел прыжок · мышь целиться и стрелять · Shift нитро'}</small>${hint}</div>`)}
+function menu(){show(`<div><h2>Ржавые колёса</h2><p>Гони по закатной пустоши, отстреливай тварей и крути сальто на холмах. Бензин тает — подбирай канистры. Каждые 2 км прилетает Матка.</p><button class="go" type="button">Поехали</button><small>${coarse?'Слева держи слайдер — газ, вправо — нитро, влево — тормоз · касание экрана — огонь туда · ОГОНЬ — автоприцел':'→ газ · ← тормоз · пробел прыжок · мышь целиться и стрелять · Shift нитро'}</small>${hint}</div>`)}
 const isApp=matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches||navigator.standalone===true;
 let framed=false;try{framed=window.top!==window}catch(e){framed=true}
 if(isApp){document.body.classList.add('fs','app');resize()}
