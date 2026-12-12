@@ -32,6 +32,12 @@ button:focus-visible,canvas:focus-visible{outline:3px solid var(--teal);outline-
 .frame{position:relative;height:min(76vh,660px);min-height:340px;border-radius:16px;overflow:hidden;background:#24112f;box-shadow:0 0 0 3px var(--line),0 24px 60px #0009;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;-webkit-tap-highlight-color:transparent}
 body.fs{overflow:hidden}
 body.app #fF{display:none}
+.help{position:absolute;inset:0;z-index:5;display:grid;place-items:center;padding:20px;overflow:auto;background:#1b0e16f2;text-align:center}
+.help[hidden]{display:none}
+.help h2{font:400 clamp(26px,5vw,40px)/1.1 'Russo One',sans-serif;color:var(--rust);margin:0 0 8px}
+.help p{margin:0 auto 10px;max-width:520px;color:#e6d3c4}
+.help ol{display:inline-block;text-align:left;margin:0 0 16px;padding-left:22px;font-size:16px;line-height:1.6}
+.help b{color:var(--teal)}
 body.app{background:#24112f}
 .hint{display:block;margin:14px auto 0;max-width:420px;padding:10px 14px;border-radius:12px;background:#3cc8b422;color:#d8fff8;font-size:14px}
 body.fs .frame{position:fixed;inset:0;height:auto;min-height:0;border-radius:0;box-shadow:none;z-index:50}
@@ -100,6 +106,7 @@ kbd{font:600 13px Rubik,sans-serif;background:#2c1824;border:1px solid var(--lin
     <canvas id="cv" tabindex="0" aria-label="Игровое поле"></canvas>
     <div class="fb"><button id="fP" type="button" aria-label="Пауза">❚❚</button><button id="fF" type="button" aria-label="Во весь экран">⛶</button></div>
     <div class="ov" id="ov"></div>
+    <div class="help" id="help" hidden><div><h2>Весь экран на iPhone</h2><p>Safari не даёт сайтам открываться на весь экран. Зато игру можно поставить как приложение — с иконки она запускается без панелей браузера:</p><ol><li>Нажми <b>«Поделиться»</b> (квадрат со стрелкой вверх)</li><li>Выбери <b>«На экран „Домой“»</b> (если нет — пролистай список вниз)</li><li>Оставь включённым <b>«Открыть как веб-приложение»</b> и нажми «Добавить»</li><li>Запускай игру с новой иконки</li></ol><br><button class="go" type="button" id="helpOk">Понятно</button></div></div>
     <div class="tc" id="tc">
       <div class="thr" id="thr"><div class="pill"><span>◀ тормоз</span><span>газ</span><span>нитро ▶</span><i class="kb"></i></div></div>
       <div class="rg"><button data-k="jump" type="button">ПРЫЖОК</button><button data-k="fire" class="big" type="button">ОГОНЬ</button></div>
@@ -663,7 +670,10 @@ function exitFS(){document.body.classList.remove('fs');if(nat){nat=false;try{con
 function syncFS(){const on=document.body.classList.contains('fs');$('#fF').textContent=on?'✕':'⛶';$('#fF').setAttribute('aria-label',on?'Выйти из полноэкранного режима':'Во весь экран');$('#bFull').textContent=on?'Обычный экран':'На весь экран'}
 const fsch=()=>{if(nat&&!(document.fullscreenElement||document.webkitFullscreenElement)){nat=false;document.body.classList.remove('fs');syncFS()}};
 document.addEventListener('fullscreenchange',fsch);document.addEventListener('webkitfullscreenchange',fsch);
-const toggleFS=()=>document.body.classList.contains('fs')?exitFS():enterFS();
+const iosWeb=()=>iOS&&!isApp&&!framed;
+function showHelp(){if(state==='play')togglePause();$('#help').hidden=false}
+$('#helpOk').addEventListener('click',()=>{$('#help').hidden=true});
+const toggleFS=()=>{if(document.body.classList.contains('fs'))return exitFS();enterFS();if(iosWeb())showHelp()};
 $('#fF').addEventListener('click',toggleFS);$('#bFull').addEventListener('click',toggleFS);
 $('#fP').addEventListener('click',()=>{if(state==='play'||state==='pause')togglePause()});
 function rotPause(){state='pause';rotP=true;show(`<div><h2>Поверни телефон</h2><p>Горизонтально играть удобнее: впереди видно больше дороги.</p><button class="go" type="button">Играть так</button></div>`,()=>{allowP=true;rotP=false;state='pause';togglePause()})}
@@ -678,7 +688,7 @@ function start(){if(coarse&&!document.body.classList.contains('fs'))enterFS();au
 function gameOver(reason){
   state='over';overAt=performance.now();const tot=score+Math.floor(maxDist/10),rec=tot>best;
   if(rec){best=tot;try{localStorage.setItem('rk_best',best)}catch(e){}$('#best').textContent=best}
-  show(`<div><h2>Конец пути</h2><p>${reason}.</p><div class="st"><div class="${rec?'hi':''}"><b>${tot}</b><span>${rec?'новый рекорд':'очки'}</span></div><div><b>${Math.floor(maxDist/10)} м</b><span>дистанция</span></div><div><b>${kills}</b><span>тварей</span></div><div><b>${flipsN}</b><span>сальто</span></div></div><button class="go" type="button">Ещё заезд</button><small>Рекорд: ${best}</small></div>`)}
+  show(`<div><h2>Конец пути</h2><p>${reason}.</p><div class="st"><div class="${rec?'hi':''}"><b>${tot}</b><span>${rec?'новый рекорд':'очки'}</span></div><div><b>${Math.floor(maxDist/10)} м</b><span>дистанция</span></div><div><b>${kills}</b><span>тварей</span></div><div><b>${flipsN}</b><span>сальто</span></div></div><button class="go" type="button">Ещё заезд</button><small>Рекорд: ${best}</small>${hint}</div>`)}
 function togglePause(){
   if(state==='play'){state='pause';show(`<div><h2>Пауза</h2><button class="go" type="button">Продолжить</button></div>`,togglePause)}
   else if(state==='pause'){state='play';rotP=false;ov.hidden=true;if(!coarse)cv.focus({preventScroll:true})}
